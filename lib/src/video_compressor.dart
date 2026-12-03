@@ -165,6 +165,7 @@ abstract final class VideoCompressor {
           minFreeBytes: options.minFreeBytes,
           sourceDurationMs: source.duration.inMilliseconds,
           sourceFrameRate: source.frameRate,
+          keepRunningOnExpiry: options.keepRunningOnExpiry,
         ));
         // cancel() may have come after the platform finished.
         state.throwIfCancelled();

@@ -159,6 +159,21 @@ void main() {
     await task.result;
   });
 
+  test('keepRunningOnExpiry reaches the platform', () async {
+    final task = VideoCompressor.compress('/in.mp4',
+        options: const CompressOptions(keepRunningOnExpiry: true));
+    expect((await started()).keepRunningOnExpiry, isTrue);
+    api.complete(task.id);
+    await task.result;
+  });
+
+  test('the compression stops on expiry by default', () async {
+    final task = VideoCompressor.compress('/in.mp4');
+    expect((await started()).keepRunningOnExpiry, isFalse);
+    api.complete(task.id);
+    await task.result;
+  });
+
   test('no minFreeBytes by default', () async {
     final task = VideoCompressor.compress('/in.mp4');
     expect((await started()).minFreeBytes, isNull);

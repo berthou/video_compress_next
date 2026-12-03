@@ -55,11 +55,16 @@ public class VideoCompressNextPlugin: NSObject, FlutterPlugin, VideoCompressHost
           completion(result)
         }
       })
+    let keepRunning = request.keepRunningOnExpiry
     backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "video_compress_next") {
-      job.stop(
-        PigeonError(
-          code: "failed", message: "The app stayed in the background too long to finish the compression",
-          details: nil))
+      // Something else keeps the app running (a BGContinuedProcessingTask):
+      // the job goes on, only this background task ends.
+      if !keepRunning {
+        job.stop(
+          PigeonError(
+            code: "failed", message: "The app stayed in the background too long to finish the compression",
+            details: nil))
+      }
       // iOS ends the app if the task is still open when this handler returns.
       UIApplication.shared.endBackgroundTask(backgroundTask)
       backgroundTask = .invalid

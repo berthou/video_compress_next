@@ -56,6 +56,7 @@ class NativeCompressRequest {
     required this.outputPath,
     required this.includeAudio,
     required this.codec,
+    required this.keepRunningOnExpiry,
   });
 
   String taskId;
@@ -94,6 +95,11 @@ class NativeCompressRequest {
   /// less than this many bytes free; null checks nothing. A write that runs
   /// out of space part-way fails with `no_space` too.
   int? minFreeBytes;
+
+  /// iOS: when the app's background time runs out, the compression goes on
+  /// instead of failing. Only for an app that something else keeps running in
+  /// the background, such as a `BGContinuedProcessingTask`; Android ignores it.
+  bool keepRunningOnExpiry;
 }
 
 class NativeThumbnailRequest {

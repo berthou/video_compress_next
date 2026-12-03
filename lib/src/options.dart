@@ -27,6 +27,7 @@ class CompressOptions {
     this.deleteOrigin = false,
     this.outputPath,
     this.minFreeBytes,
+    this.keepRunningOnExpiry = false,
   })  : assert(maxShortSide == null || maxShortSide > 0),
         assert(maxLongSide == null || maxLongSide > 0),
         assert(videoBitrate == null || videoBitrate > 0),
@@ -78,6 +79,13 @@ class CompressOptions {
   /// of space part-way. Null checks nothing before starting.
   final int? minFreeBytes;
 
+  /// iOS: when the app's background time runs out (about 30 s after it leaves
+  /// the screen), the compression goes on instead of failing with
+  /// [VideoCompressError.failed]. Set it only while something else keeps the
+  /// app running in the background, such as a `BGContinuedProcessingTask`:
+  /// otherwise iOS suspends the app mid-compression. Android ignores it.
+  final bool keepRunningOnExpiry;
+
   /// A copy with the given fields changed. Passing null for a limit, a trim
   /// point, the output path or the free space removes it: `copyWith(maxFrameRate: null)`.
   CompressOptions copyWith({
@@ -92,6 +100,7 @@ class CompressOptions {
     bool? deleteOrigin,
     Object? outputPath = _unchanged,
     Object? minFreeBytes = _unchanged,
+    bool? keepRunningOnExpiry,
   }) {
     T? pick<T>(Object? value, T? current) =>
         identical(value, _unchanged) ? current : value as T?;
@@ -107,6 +116,7 @@ class CompressOptions {
       deleteOrigin: deleteOrigin ?? this.deleteOrigin,
       outputPath: pick(outputPath, this.outputPath),
       minFreeBytes: pick(minFreeBytes, this.minFreeBytes),
+      keepRunningOnExpiry: keepRunningOnExpiry ?? this.keepRunningOnExpiry,
     );
   }
 

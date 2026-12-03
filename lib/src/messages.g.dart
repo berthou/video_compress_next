@@ -166,6 +166,7 @@ class NativeCompressRequest {
     this.sourceDurationMs,
     this.sourceFrameRate,
     this.minFreeBytes,
+    required this.keepRunningOnExpiry,
   });
 
   String taskId;
@@ -211,6 +212,11 @@ class NativeCompressRequest {
   /// out of space part-way fails with `no_space` too.
   int? minFreeBytes;
 
+  /// iOS: when the app's background time runs out, the compression goes on
+  /// instead of failing. Only for an app that something else keeps running in
+  /// the background, such as a `BGContinuedProcessingTask`; Android ignores it.
+  bool keepRunningOnExpiry;
+
   List<Object?> _toList() {
     return <Object?>[
       taskId,
@@ -228,6 +234,7 @@ class NativeCompressRequest {
       sourceDurationMs,
       sourceFrameRate,
       minFreeBytes,
+      keepRunningOnExpiry,
     ];
   }
 
@@ -252,6 +259,7 @@ class NativeCompressRequest {
       sourceDurationMs: result[12] as int?,
       sourceFrameRate: result[13] as double?,
       minFreeBytes: result[14] as int?,
+      keepRunningOnExpiry: result[15]! as bool,
     );
   }
 
