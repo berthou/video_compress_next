@@ -170,6 +170,15 @@ final class CompressJob {
     var compression: [String: Any] = [AVVideoMaxKeyFrameIntervalDurationKey: 2]
     if let bitrate = bitrate { compression[AVVideoAverageBitRateKey] = bitrate }
     if let fps = request.maxFrameRate { compression[AVVideoExpectedSourceFrameRateKey] = fps }
+    if !hevc {
+      // The output's rate: the cap when the source is faster, else the source's (60 if unknown).
+      let sourceFps = Double(track.nominalFrameRate)
+      let known = sourceFps > 0 ? sourceFps : 60
+      let fps = request.maxFrameRate.map { min(Double($0), known) } ?? known
+      compression[AVVideoProfileLevelKey] =
+        H264Level.highProfileLevel(width: width, height: height, frameRate: fps)
+        ?? AVVideoProfileLevelH264HighAutoLevel
+    }
     return [
       AVVideoCodecKey: hevc ? AVVideoCodecType.hevc : AVVideoCodecType.h264,
       AVVideoWidthKey: width,

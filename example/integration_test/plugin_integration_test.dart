@@ -25,6 +25,17 @@ Future<(int, int)> jpegSize(Uint8List bytes) async {
   return (image.width, image.height);
 }
 
+/// The profile and level bytes of the first `avcC` box (ISO/IEC 14496-15): 100 is High, 42 is
+/// level 4.2.
+(int, int) avcProfileAndLevel(Uint8List bytes) {
+  for (var i = 4; i + 8 < bytes.length; i++) {
+    if (bytes[i] == 0x61 && bytes[i + 1] == 0x76 && bytes[i + 2] == 0x63 && bytes[i + 3] == 0x43) {
+      return (bytes[i + 5], bytes[i + 7]);
+    }
+  }
+  fail('no avcC box');
+}
+
 /// A video recorded on the device, for a run on a real phone:
 /// --dart-define=REAL_VIDEO=/path/on/device.mp4
 const realVideo = String.fromEnvironment('REAL_VIDEO');
@@ -96,6 +107,23 @@ void main() {
       position: const Duration(milliseconds: 1000),
     );
     expect(await jpegSize(frame), (1280, 720));
+  });
+
+  testWidgets('an H.264 output declares High at the level its size and rate need', (
+    _,
+  ) async {
+    final info = await VideoCompressor.compress(
+      landscape,
+      options: const CompressOptions(
+        maxShortSide: null,
+        maxFrameRate: null,
+        videoBitrate: 8000000,
+      ),
+    ).result;
+    expect((info.width, info.height), (1920, 1080));
+    final (profile, level) = avcProfileAndLevel(File(info.path).readAsBytesSync());
+    expect(profile, 100, reason: 'High');
+    expect(level, 42, reason: '1080p60 needs level 4.2');
   });
 
   testWidgets('keeps a rotated portrait video portrait', (_) async {
