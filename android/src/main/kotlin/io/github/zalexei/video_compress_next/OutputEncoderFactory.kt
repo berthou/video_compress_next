@@ -9,12 +9,13 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.AudioEncoderSettings
 import androidx.media3.transformer.Codec
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.VideoEncoderSettings
 
 /**
- * Media3's default encoders, with an H.264 output asked for High at the lowest level its size and
+ * Media3's default encoders, with AAC at 128 kbps and an H.264 output asked for High at the lowest level its size and
  * frame rate need (H264Level): Media3 otherwise declares the encoder's highest level
  * (androidx/media#2603), which iOS and Safari refuse. The level is chosen when Media3 asks for the
  * video encoder, from the output format it then knows.
@@ -26,8 +27,16 @@ internal class OutputEncoderFactory(
 ) : Codec.EncoderFactory {
     private val base = factory(videoSettings(null))
 
+    // AAC at 128 kbps (64 kbps mono), as on iOS: the encoder's own default can keep a camera
+    // clip's 192 kbps or more.
     override fun createForAudioEncoding(format: Format, logSessionId: LogSessionId?): Codec =
-        base.createForAudioEncoding(format, logSessionId)
+        DefaultEncoderFactory.Builder(context)
+            .setRequestedAudioEncoderSettings(
+                AudioEncoderSettings.Builder().setBitrate(audioBitrate(format.channelCount)).build(),
+            )
+            .setEnableFallback(true)
+            .build()
+            .createForAudioEncoding(format, logSessionId)
 
     override fun createForVideoEncoding(format: Format, logSessionId: LogSessionId?): Codec {
         val level = if (format.sampleMimeType == MimeTypes.VIDEO_H264) {
@@ -62,9 +71,12 @@ internal class OutputEncoderFactory(
             .setEnableFallback(true)
             .build()
 
-    private companion object {
+    internal companion object {
+        /** AAC bits per second for [channels] channels (unknown counts as stereo). */
+        fun audioBitrate(channels: Int): Int = if (channels == 1) 64_000 else 128_000
+
         /** The (profile, level) pairs the device's encoders of [mimeType] advertise. */
-        fun advertisedLevels(mimeType: String): List<Pair<Int, Int>> =
+        private fun advertisedLevels(mimeType: String): List<Pair<Int, Int>> =
             MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
                 .filter { info -> info.isEncoder && info.supportedTypes.any { it.equals(mimeType, ignoreCase = true) } }
                 .flatMap { info ->
