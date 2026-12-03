@@ -13,7 +13,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
-import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -21,7 +20,6 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
-import androidx.media3.transformer.VideoEncoderSettings
 import java.io.File
 
 /**
@@ -77,13 +75,7 @@ internal class CompressJob(
         } else {
             request.videoBitrate
         }
-        val videoSettings = VideoEncoderSettings.Builder()
-        bitrate?.let { videoSettings.setBitrate(it.toInt()) }
-        val encoders = DefaultEncoderFactory.Builder(context)
-            .setRequestedVideoEncoderSettings(videoSettings.build())
-            // Lets the encoder lower the size or bitrate it cannot do, instead of failing.
-            .setEnableFallback(true)
-            .build()
+        val encoders = OutputEncoderFactory(context, bitrate?.toInt())
         return Transformer.Builder(context)
             .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
