@@ -52,6 +52,12 @@ internal class CompressJob(
             // is not opened again here on the main thread.
             output.parentFile?.mkdirs()
             output.delete()
+            val folder = output.parentFile ?: output.absoluteFile.parentFile
+            val free = folder?.let { FreeSpace.available(it) }
+            if (!FreeSpace.enough(free, request.minFreeBytes)) {
+                finish(Result.failure(FlutterError("no_space", "$free bytes free, ${request.minFreeBytes} needed")))
+                return
+            }
             val transformer = buildTransformer()
             this.transformer = transformer
             transformer.start(composition(), output.absolutePath)
@@ -200,6 +206,7 @@ internal class CompressJob(
     }
 
     private fun error(e: ExportException): FlutterError {
+        if (FreeSpace.isNoSpace(e)) return FlutterError("no_space", "${e.errorCodeName}: ${e.message}")
         val code = when (e.errorCode) {
             ExportException.ERROR_CODE_IO_FILE_NOT_FOUND,
             ExportException.ERROR_CODE_IO_NO_PERMISSION -> "file_not_found"

@@ -236,6 +236,10 @@ struct NativeCompressRequest: Hashable {
   var endMs: Int64? = nil
   var includeAudio: Bool
   var codec: NativeVideoCodec
+  /// Fails with code `no_space` before starting when the output's folder has
+  /// less than this many bytes free; null checks nothing. A write that runs
+  /// out of space part-way fails with `no_space` too.
+  var minFreeBytes: Int64? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -252,6 +256,7 @@ struct NativeCompressRequest: Hashable {
     let endMs: Int64? = nilOrValue(pigeonVar_list[9])
     let includeAudio = pigeonVar_list[10] as! Bool
     let codec = pigeonVar_list[11] as! NativeVideoCodec
+    let minFreeBytes: Int64? = nilOrValue(pigeonVar_list[12])
 
     return NativeCompressRequest(
       taskId: taskId,
@@ -265,7 +270,8 @@ struct NativeCompressRequest: Hashable {
       startMs: startMs,
       endMs: endMs,
       includeAudio: includeAudio,
-      codec: codec
+      codec: codec,
+      minFreeBytes: minFreeBytes
     )
   }
   func toList() -> [Any?] {
@@ -282,6 +288,7 @@ struct NativeCompressRequest: Hashable {
       endMs,
       includeAudio,
       codec,
+      minFreeBytes,
     ]
   }
   static func == (lhs: NativeCompressRequest, rhs: NativeCompressRequest) -> Bool {

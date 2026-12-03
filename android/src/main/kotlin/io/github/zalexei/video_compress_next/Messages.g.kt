@@ -188,7 +188,13 @@ data class NativeCompressRequest (
   val startMs: Long? = null,
   val endMs: Long? = null,
   val includeAudio: Boolean,
-  val codec: NativeVideoCodec
+  val codec: NativeVideoCodec,
+  /**
+   * Fails with code `no_space` before starting when the output's folder has
+   * less than this many bytes free; null checks nothing. A write that runs
+   * out of space part-way fails with `no_space` too.
+   */
+  val minFreeBytes: Long? = null
 )
  {
   companion object {
@@ -205,7 +211,8 @@ data class NativeCompressRequest (
       val endMs = pigeonVar_list[9] as Long?
       val includeAudio = pigeonVar_list[10] as Boolean
       val codec = pigeonVar_list[11] as NativeVideoCodec
-      return NativeCompressRequest(taskId, inputPath, outputPath, width, height, videoBitrate, fallbackVideoBitrate, maxFrameRate, startMs, endMs, includeAudio, codec)
+      val minFreeBytes = pigeonVar_list[12] as Long?
+      return NativeCompressRequest(taskId, inputPath, outputPath, width, height, videoBitrate, fallbackVideoBitrate, maxFrameRate, startMs, endMs, includeAudio, codec, minFreeBytes)
     }
   }
   fun toList(): List<Any?> {
@@ -222,6 +229,7 @@ data class NativeCompressRequest (
       endMs,
       includeAudio,
       codec,
+      minFreeBytes,
     )
   }
   override fun equals(other: Any?): Boolean {

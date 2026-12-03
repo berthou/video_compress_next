@@ -13,6 +13,10 @@ enum VideoCompressError {
   /// [CompressTask.cancel] was called.
   cancelled,
 
+  /// Less than [CompressOptions.minFreeBytes] was free, or the device ran out
+  /// of space while writing.
+  noSpace,
+
   /// Anything else; see [VideoCompressException.message].
   failed,
 }
@@ -27,6 +31,7 @@ class VideoCompressException implements Exception {
       'file_not_found' => VideoCompressError.fileNotFound,
       'unsupported' => VideoCompressError.unsupported,
       'cancelled' => VideoCompressError.cancelled,
+      'no_space' => VideoCompressError.noSpace,
       _ => VideoCompressError.failed,
     };
     // An unknown code is itself the clue (a channel error, an engine that

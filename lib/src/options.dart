@@ -26,10 +26,12 @@ class CompressOptions {
     this.codec = VideoCodec.h264,
     this.deleteOrigin = false,
     this.outputPath,
+    this.minFreeBytes,
   })  : assert(maxShortSide == null || maxShortSide > 0),
         assert(maxLongSide == null || maxLongSide > 0),
         assert(videoBitrate == null || videoBitrate > 0),
-        assert(maxFrameRate == null || maxFrameRate > 0);
+        assert(maxFrameRate == null || maxFrameRate > 0),
+        assert(minFreeBytes == null || minFreeBytes > 0);
 
   /// The shorter side of the picture is scaled down to this many pixels.
   /// A smaller video is never scaled up. Null sets no limit.
@@ -71,8 +73,13 @@ class CompressOptions {
   /// cache folder, see [VideoCompressor.deleteAllCache].
   final String? outputPath;
 
+  /// Bytes that must be free in the output's folder before the compression
+  /// starts; less fails with [VideoCompressError.noSpace], as does running out
+  /// of space part-way. Null checks nothing before starting.
+  final int? minFreeBytes;
+
   /// A copy with the given fields changed. Passing null for a limit, a trim
-  /// point or the output path removes it: `copyWith(maxFrameRate: null)`.
+  /// point, the output path or the free space removes it: `copyWith(maxFrameRate: null)`.
   CompressOptions copyWith({
     Object? maxShortSide = _unchanged,
     Object? maxLongSide = _unchanged,
@@ -84,6 +91,7 @@ class CompressOptions {
     VideoCodec? codec,
     bool? deleteOrigin,
     Object? outputPath = _unchanged,
+    Object? minFreeBytes = _unchanged,
   }) {
     T? pick<T>(Object? value, T? current) =>
         identical(value, _unchanged) ? current : value as T?;
@@ -98,6 +106,7 @@ class CompressOptions {
       codec: codec ?? this.codec,
       deleteOrigin: deleteOrigin ?? this.deleteOrigin,
       outputPath: pick(outputPath, this.outputPath),
+      minFreeBytes: pick(minFreeBytes, this.minFreeBytes),
     );
   }
 

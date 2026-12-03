@@ -69,6 +69,11 @@ final class CompressJob {
     try? FileManager.default.removeItem(at: output)
     try FileManager.default.createDirectory(
       at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
+    if let needed = request.minFreeBytes,
+      let free = FreeSpace.available(output.deletingLastPathComponent()), free < needed
+    {
+      throw PigeonError(code: "no_space", message: "\(free) bytes free, \(needed) needed", details: nil)
+    }
 
     let reader = try AVAssetReader(asset: asset)
     reader.timeRange = timeRange
@@ -278,6 +283,9 @@ final class CompressJob {
   }
 
   private func failure(_ error: Error?, _ message: String) -> PigeonError {
+    if FreeSpace.isNoSpace(error) {
+      return PigeonError(code: "no_space", message: "\(message): \(error?.localizedDescription ?? "unknown")", details: nil)
+    }
     let code: String
     switch (error as? AVError)?.code {
     case .decoderNotFound?, .encoderNotFound?, .fileFormatNotRecognized?, .invalidSourceMedia?,

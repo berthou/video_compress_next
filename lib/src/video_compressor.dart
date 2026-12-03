@@ -162,6 +162,7 @@ abstract final class VideoCompressor {
           endMs: options.trimEnd?.inMilliseconds,
           includeAudio: options.includeAudio,
           codec: NativeVideoCodec.values[options.codec.index],
+          minFreeBytes: options.minFreeBytes,
         ));
         // cancel() may have come after the platform finished.
         state.throwIfCancelled();

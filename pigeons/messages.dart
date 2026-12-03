@@ -80,6 +80,11 @@ class NativeCompressRequest {
   int? endMs;
   bool includeAudio;
   NativeVideoCodec codec;
+
+  /// Fails with code `no_space` before starting when the output's folder has
+  /// less than this many bytes free; null checks nothing. A write that runs
+  /// out of space part-way fails with `no_space` too.
+  int? minFreeBytes;
 }
 
 class NativeThumbnailRequest {

@@ -49,6 +49,7 @@ void main() {
         ('file_not_found', VideoCompressError.fileNotFound),
         ('unsupported', VideoCompressError.unsupported),
         ('cancelled', VideoCompressError.cancelled),
+        ('no_space', VideoCompressError.noSpace),
         ('failed', VideoCompressError.failed),
       ]) {
         final e = VideoCompressException.fromPlatform(
