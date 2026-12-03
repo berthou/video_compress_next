@@ -190,6 +190,17 @@ data class NativeCompressRequest (
   val includeAudio: Boolean,
   val codec: NativeVideoCodec,
   /**
+   * The source's duration, which sizes the room reserved for the output's
+   * index (Android): without it a long output can end with its index, which
+   * players then fetch before playing. Null reserves the default.
+   */
+  val sourceDurationMs: Long? = null,
+  /**
+   * The source's frame rate, with [sourceDurationMs] the output's sample
+   * count when [maxFrameRate] is null (Android). Null counts as 60.
+   */
+  val sourceFrameRate: Double? = null,
+  /**
    * Fails with code `no_space` before starting when the output's folder has
    * less than this many bytes free; null checks nothing. A write that runs
    * out of space part-way fails with `no_space` too.
@@ -211,8 +222,10 @@ data class NativeCompressRequest (
       val endMs = pigeonVar_list[9] as Long?
       val includeAudio = pigeonVar_list[10] as Boolean
       val codec = pigeonVar_list[11] as NativeVideoCodec
-      val minFreeBytes = pigeonVar_list[12] as Long?
-      return NativeCompressRequest(taskId, inputPath, outputPath, width, height, videoBitrate, fallbackVideoBitrate, maxFrameRate, startMs, endMs, includeAudio, codec, minFreeBytes)
+      val sourceDurationMs = pigeonVar_list[12] as Long?
+      val sourceFrameRate = pigeonVar_list[13] as Double?
+      val minFreeBytes = pigeonVar_list[14] as Long?
+      return NativeCompressRequest(taskId, inputPath, outputPath, width, height, videoBitrate, fallbackVideoBitrate, maxFrameRate, startMs, endMs, includeAudio, codec, sourceDurationMs, sourceFrameRate, minFreeBytes)
     }
   }
   fun toList(): List<Any?> {
@@ -229,6 +242,8 @@ data class NativeCompressRequest (
       endMs,
       includeAudio,
       codec,
+      sourceDurationMs,
+      sourceFrameRate,
       minFreeBytes,
     )
   }

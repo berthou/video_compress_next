@@ -163,6 +163,8 @@ class NativeCompressRequest {
     this.endMs,
     required this.includeAudio,
     required this.codec,
+    this.sourceDurationMs,
+    this.sourceFrameRate,
     this.minFreeBytes,
   });
 
@@ -195,6 +197,15 @@ class NativeCompressRequest {
 
   NativeVideoCodec codec;
 
+  /// The source's duration, which sizes the room reserved for the output's
+  /// index (Android): without it a long output can end with its index, which
+  /// players then fetch before playing. Null reserves the default.
+  int? sourceDurationMs;
+
+  /// The source's frame rate, with [sourceDurationMs] the output's sample
+  /// count when [maxFrameRate] is null (Android). Null counts as 60.
+  double? sourceFrameRate;
+
   /// Fails with code `no_space` before starting when the output's folder has
   /// less than this many bytes free; null checks nothing. A write that runs
   /// out of space part-way fails with `no_space` too.
@@ -214,6 +225,8 @@ class NativeCompressRequest {
       endMs,
       includeAudio,
       codec,
+      sourceDurationMs,
+      sourceFrameRate,
       minFreeBytes,
     ];
   }
@@ -236,7 +249,9 @@ class NativeCompressRequest {
       endMs: result[9] as int?,
       includeAudio: result[10]! as bool,
       codec: result[11]! as NativeVideoCodec,
-      minFreeBytes: result[12] as int?,
+      sourceDurationMs: result[12] as int?,
+      sourceFrameRate: result[13] as double?,
+      minFreeBytes: result[14] as int?,
     );
   }
 

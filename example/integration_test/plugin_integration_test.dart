@@ -36,6 +36,38 @@ Future<(int, int)> jpegSize(Uint8List bytes) async {
   fail('no avcC box');
 }
 
+/// A long video served over HTTP (the Mac through `adb reverse`, or 10.0.2.2 from an emulator),
+/// for the index-at-the-front check: --dart-define=LONG_VIDEO_URL=http://10.0.2.2:8765/long.mp4
+const longVideoUrl = String.fromEnvironment('LONG_VIDEO_URL');
+
+/// Whether the device's H.264 encoder has the High profile, as an iPhone's and a phone's hardware
+/// encoder do; an Android emulator's software encoder has not (Baseline and Main only), and its
+/// outputs keep the encoder's profile: --dart-define=AVC_HIGH=false
+const avcHigh = bool.fromEnvironment('AVC_HIGH', defaultValue: true);
+
+/// The top-level box types of an MP4 file, in order.
+List<String> topLevelBoxes(File file) {
+  final raf = file.openSync();
+  final boxes = <String>[];
+  try {
+    var offset = 0;
+    final length = raf.lengthSync();
+    while (offset + 8 <= length) {
+      raf.setPositionSync(offset);
+      final header = raf.readSync(16);
+      final data = ByteData.sublistView(header);
+      var size = data.getUint32(0);
+      boxes.add(String.fromCharCodes(header.sublist(4, 8)));
+      if (size == 1) size = data.getUint64(8);
+      if (size == 0) break;
+      offset += size;
+    }
+  } finally {
+    raf.closeSync();
+  }
+  return boxes;
+}
+
 /// A video recorded on the device, for a run on a real phone:
 /// --dart-define=REAL_VIDEO=/path/on/device.mp4
 const realVideo = String.fromEnvironment('REAL_VIDEO');
@@ -124,7 +156,30 @@ void main() {
     final (profile, level) = avcProfileAndLevel(File(info.path).readAsBytesSync());
     expect(profile, 100, reason: 'High');
     expect(level, 42, reason: '1080p60 needs level 4.2');
-  });
+  }, skip: !avcHigh);
+
+  testWidgets(
+    'a 10 minute output keeps its index at the front',
+    (_) async {
+      final source = File('${await VideoCompressor.cacheDirectory()}/it_long.mp4');
+      final client = HttpClient();
+      try {
+        final response = await (await client.getUrl(Uri.parse(longVideoUrl))).close();
+        await response.pipe(source.openWrite());
+      } finally {
+        client.close();
+      }
+      final info = await VideoCompressor.compress(
+        source.path,
+        options: const CompressOptions(maxShortSide: null, videoBitrate: 1000000),
+      ).result;
+      expect(info.duration.inMinutes, 10);
+      final boxes = topLevelBoxes(File(info.path));
+      expect(boxes.indexOf('moov'), lessThan(boxes.indexOf('mdat')), reason: '$boxes');
+    },
+    skip: longVideoUrl.isEmpty,
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
 
   testWidgets('keeps a rotated portrait video portrait', (_) async {
     final result = await VideoCompressor.compress(

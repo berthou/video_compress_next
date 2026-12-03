@@ -89,7 +89,14 @@ internal class CompressJob(
             request.videoBitrate
         }
         val encoders = OutputEncoderFactory(context, bitrate?.toInt())
-        return Transformer.Builder(context)
+        val builder = Transformer.Builder(context)
+        // Room for the whole output's index at the front: Transformer's muxer reserves a default
+        // that a 10 minute output overflows, and then writes the index at the end.
+        muxerVideoDurationUs(request.sourceDurationMs, request.startMs, request.endMs)?.let {
+            val frameRate = request.maxFrameRate?.toDouble() ?: request.sourceFrameRate
+            builder.setMuxerFactory(FaststartMuxerFactory(FaststartMuxerFactory.moovReserveBytes(it, frameRate)))
+        }
+        return builder
             .setVideoMimeType(if (hevc) MimeTypes.VIDEO_H265 else MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .setEncoderFactory(encoders)
@@ -221,6 +228,17 @@ internal class CompressJob(
 
     internal companion object {
         private const val PROGRESS_INTERVAL_MS = 200L
+
+        /**
+         * The output's duration in microseconds, for the index room (FaststartMuxerFactory): the source's
+         * [sourceDurationMs] within the trims; null when unknown or empty.
+         */
+        fun muxerVideoDurationUs(sourceDurationMs: Long?, startMs: Long?, endMs: Long?): Long? {
+            if (sourceDurationMs == null || sourceDurationMs <= 0) return null
+            val start = startMs ?: 0
+            val end = minOf(endMs ?: sourceDurationMs, sourceDurationMs)
+            return if (end > start) (end - start) * 1000 else null
+        }
 
         /**
          * Whether a failed export is tried again with MediaCodec's tone mapping: once, for an HDR

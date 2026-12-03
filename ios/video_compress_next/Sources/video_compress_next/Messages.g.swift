@@ -236,6 +236,13 @@ struct NativeCompressRequest: Hashable {
   var endMs: Int64? = nil
   var includeAudio: Bool
   var codec: NativeVideoCodec
+  /// The source's duration, which sizes the room reserved for the output's
+  /// index (Android): without it a long output can end with its index, which
+  /// players then fetch before playing. Null reserves the default.
+  var sourceDurationMs: Int64? = nil
+  /// The source's frame rate, with [sourceDurationMs] the output's sample
+  /// count when [maxFrameRate] is null (Android). Null counts as 60.
+  var sourceFrameRate: Double? = nil
   /// Fails with code `no_space` before starting when the output's folder has
   /// less than this many bytes free; null checks nothing. A write that runs
   /// out of space part-way fails with `no_space` too.
@@ -256,7 +263,9 @@ struct NativeCompressRequest: Hashable {
     let endMs: Int64? = nilOrValue(pigeonVar_list[9])
     let includeAudio = pigeonVar_list[10] as! Bool
     let codec = pigeonVar_list[11] as! NativeVideoCodec
-    let minFreeBytes: Int64? = nilOrValue(pigeonVar_list[12])
+    let sourceDurationMs: Int64? = nilOrValue(pigeonVar_list[12])
+    let sourceFrameRate: Double? = nilOrValue(pigeonVar_list[13])
+    let minFreeBytes: Int64? = nilOrValue(pigeonVar_list[14])
 
     return NativeCompressRequest(
       taskId: taskId,
@@ -271,6 +280,8 @@ struct NativeCompressRequest: Hashable {
       endMs: endMs,
       includeAudio: includeAudio,
       codec: codec,
+      sourceDurationMs: sourceDurationMs,
+      sourceFrameRate: sourceFrameRate,
       minFreeBytes: minFreeBytes
     )
   }
@@ -288,6 +299,8 @@ struct NativeCompressRequest: Hashable {
       endMs,
       includeAudio,
       codec,
+      sourceDurationMs,
+      sourceFrameRate,
       minFreeBytes,
     ]
   }

@@ -81,6 +81,15 @@ class NativeCompressRequest {
   bool includeAudio;
   NativeVideoCodec codec;
 
+  /// The source's duration, which sizes the room reserved for the output's
+  /// index (Android): without it a long output can end with its index, which
+  /// players then fetch before playing. Null reserves the default.
+  int? sourceDurationMs;
+
+  /// The source's frame rate, with [sourceDurationMs] the output's sample
+  /// count when [maxFrameRate] is null (Android). Null counts as 60.
+  double? sourceFrameRate;
+
   /// Fails with code `no_space` before starting when the output's folder has
   /// less than this many bytes free; null checks nothing. A write that runs
   /// out of space part-way fails with `no_space` too.

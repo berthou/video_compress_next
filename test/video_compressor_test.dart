@@ -139,6 +139,26 @@ void main() {
     await task.result;
   });
 
+  test('the source duration reaches the platform, for sizing the output index', () async {
+    final task = VideoCompressor.compress('/in.mp4');
+    final request = await started();
+    expect(request.sourceDurationMs, isNotNull);
+    expect(request.sourceDurationMs,
+        (await VideoCompressor.getMediaInfo('/in.mp4')).duration.inMilliseconds);
+    api.complete(task.id);
+    await task.result;
+  });
+
+  test('the source frame rate reaches the platform, for sizing the output index', () async {
+    final task = VideoCompressor.compress('/in.mp4');
+    final request = await started();
+    expect(request.sourceFrameRate, isNotNull);
+    expect(request.sourceFrameRate,
+        (await VideoCompressor.getMediaInfo('/in.mp4')).frameRate);
+    api.complete(task.id);
+    await task.result;
+  });
+
   test('no minFreeBytes by default', () async {
     final task = VideoCompressor.compress('/in.mp4');
     expect((await started()).minFreeBytes, isNull);
