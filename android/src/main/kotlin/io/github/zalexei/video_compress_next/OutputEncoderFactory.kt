@@ -53,7 +53,9 @@ internal class OutputEncoderFactory(
         return factory.createForVideoEncoding(format, logSessionId)
     }
 
-    override fun audioNeedsEncoding(): Boolean = base.audioNeedsEncoding()
+    // Media3 copies an AAC track as it is unless the factory asks for an encode: a camera clip
+    // would keep its 192 kbps or more, past the 128 kbps the output's size is planned with.
+    override fun audioNeedsEncoding(): Boolean = true
 
     override fun videoNeedsEncoding(): Boolean = base.videoNeedsEncoding()
 
