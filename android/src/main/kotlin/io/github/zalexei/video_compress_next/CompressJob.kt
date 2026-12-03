@@ -3,6 +3,9 @@ package io.github.zalexei.video_compress_next
 
 import android.content.Context
 import android.media.MediaCodecList
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
@@ -37,6 +40,10 @@ internal class CompressJob(
     private val output = File(request.outputPath)
     private var transformer: Transformer? = null
     private var finished = false
+    private var attempt = 0
+    // H.264 has no HDR that plays everywhere; SDR looks right on any screen. OpenGL tone mapping
+    // first; an HDR export that fails is tried once more with MediaCodec's.
+    private var hdrMode = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
 
     fun start() {
         try {
@@ -95,6 +102,10 @@ internal class CompressJob(
                 ) {
                     if (finished) return
                     output.delete()
+                    if (shouldRetryWithMediaCodecToneMap(sourceColorTransfer(), attempt, exportException.errorCode)) {
+                        retryWithMediaCodecToneMap()
+                        return
+                    }
                     finish(Result.failure(error(exportException)))
                 }
             })
@@ -130,9 +141,41 @@ internal class CompressJob(
             .setEffects(Effects(listOf(), videoEffects))
             .build()
         return Composition.Builder(EditedMediaItemSequence.Builder(edited).build())
-            // H.264 has no HDR that plays everywhere; SDR looks right on any screen.
-            .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
+            .setHdrMode(hdrMode)
             .build()
+    }
+
+    /** The second and last try of an HDR source, tone mapped by MediaCodec; progress starts over. */
+    private fun retryWithMediaCodecToneMap() {
+        attempt++
+        hdrMode = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+        onProgress(0.0)
+        try {
+            val transformer = buildTransformer()
+            this.transformer = transformer
+            transformer.start(composition(), output.absolutePath)
+        } catch (e: Throwable) {
+            output.delete()
+            finish(Result.failure(FlutterError("failed", e.toString())))
+        }
+    }
+
+    /** The source video's KEY_COLOR_TRANSFER; null when unknown. Read only after a failure. */
+    private fun sourceColorTransfer(): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(context, Sources.uri(request.inputPath), null)
+            (0 until extractor.trackCount)
+                .map { extractor.getTrackFormat(it) }
+                .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                ?.takeIf { it.containsKey(MediaFormat.KEY_COLOR_TRANSFER) }
+                ?.getInteger(MediaFormat.KEY_COLOR_TRANSFER)
+        } catch (e: Exception) {
+            null
+        } finally {
+            extractor.release()
+        }
     }
 
     private fun pollProgress() {
@@ -169,10 +212,19 @@ internal class CompressJob(
         return FlutterError(code, "${e.errorCodeName}: ${e.message}")
     }
 
-    private companion object {
-        const val PROGRESS_INTERVAL_MS = 200L
+    internal companion object {
+        private const val PROGRESS_INTERVAL_MS = 200L
 
-        fun hasEncoder(mimeType: String): Boolean =
+        /**
+         * Whether a failed export is tried again with MediaCodec's tone mapping: once, for an HDR
+         * source (HLG or PQ), and not for an input or output error (ERROR_CODE_IO_*, 2000..2999).
+         */
+        fun shouldRetryWithMediaCodecToneMap(sourceTransfer: Int?, attempt: Int, errorCode: Int): Boolean =
+            attempt == 0 &&
+                (sourceTransfer == MediaFormat.COLOR_TRANSFER_HLG || sourceTransfer == MediaFormat.COLOR_TRANSFER_ST2084) &&
+                errorCode !in 2000..2999
+
+        private fun hasEncoder(mimeType: String): Boolean =
             MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
                 info.isEncoder && info.supportedTypes.any { it.equals(mimeType, ignoreCase = true) }
             }
