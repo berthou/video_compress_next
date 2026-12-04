@@ -69,11 +69,6 @@ final class CompressJob {
     try? FileManager.default.removeItem(at: output)
     try FileManager.default.createDirectory(
       at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
-    if let needed = request.minFreeBytes,
-      let free = FreeSpace.available(output.deletingLastPathComponent()), free < needed
-    {
-      throw PigeonError(code: "no_space", message: "\(free) bytes free, \(needed) needed", details: nil)
-    }
 
     let reader = try AVAssetReader(asset: asset)
     reader.timeRange = timeRange

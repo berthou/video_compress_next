@@ -162,7 +162,6 @@ abstract final class VideoCompressor {
           endMs: options.trimEnd?.inMilliseconds,
           includeAudio: options.includeAudio,
           codec: NativeVideoCodec.values[options.codec.index],
-          minFreeBytes: options.minFreeBytes,
           sourceDurationMs: source.duration.inMilliseconds,
           sourceFrameRate: source.frameRate,
           keepRunningOnExpiry: options.keepRunningOnExpiry,

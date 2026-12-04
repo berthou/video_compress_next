@@ -201,12 +201,6 @@ data class NativeCompressRequest (
    */
   val sourceFrameRate: Double? = null,
   /**
-   * Fails with code `no_space` before starting when the output's folder has
-   * less than this many bytes free; null checks nothing. A write that runs
-   * out of space part-way fails with `no_space` too.
-   */
-  val minFreeBytes: Long? = null,
-  /**
    * iOS: when the app's background time runs out, the compression goes on
    * instead of failing. Only for an app that something else keeps running in
    * the background, such as a `BGContinuedProcessingTask`; Android ignores it.
@@ -230,9 +224,8 @@ data class NativeCompressRequest (
       val codec = pigeonVar_list[11] as NativeVideoCodec
       val sourceDurationMs = pigeonVar_list[12] as Long?
       val sourceFrameRate = pigeonVar_list[13] as Double?
-      val minFreeBytes = pigeonVar_list[14] as Long?
-      val keepRunningOnExpiry = pigeonVar_list[15] as Boolean
-      return NativeCompressRequest(taskId, inputPath, outputPath, width, height, videoBitrate, fallbackVideoBitrate, maxFrameRate, startMs, endMs, includeAudio, codec, sourceDurationMs, sourceFrameRate, minFreeBytes, keepRunningOnExpiry)
+      val keepRunningOnExpiry = pigeonVar_list[14] as Boolean
+      return NativeCompressRequest(taskId, inputPath, outputPath, width, height, videoBitrate, fallbackVideoBitrate, maxFrameRate, startMs, endMs, includeAudio, codec, sourceDurationMs, sourceFrameRate, keepRunningOnExpiry)
     }
   }
   fun toList(): List<Any?> {
@@ -251,7 +244,6 @@ data class NativeCompressRequest (
       codec,
       sourceDurationMs,
       sourceFrameRate,
-      minFreeBytes,
       keepRunningOnExpiry,
     )
   }

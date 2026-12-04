@@ -91,11 +91,6 @@ class NativeCompressRequest {
   /// count when [maxFrameRate] is null (Android). Null counts as 60.
   double? sourceFrameRate;
 
-  /// Fails with code `no_space` before starting when the output's folder has
-  /// less than this many bytes free; null checks nothing. A write that runs
-  /// out of space part-way fails with `no_space` too.
-  int? minFreeBytes;
-
   /// iOS: when the app's background time runs out, the compression goes on
   /// instead of failing. Only for an app that something else keeps running in
   /// the background, such as a `BGContinuedProcessingTask`; Android ignores it.

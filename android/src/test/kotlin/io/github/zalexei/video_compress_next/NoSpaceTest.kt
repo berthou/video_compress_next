@@ -19,11 +19,4 @@ internal class NoSpaceTest {
         assertFalse(FreeSpace.isNoSpace(IOException("EACCES (Permission denied)")))
         assertFalse(FreeSpace.isNoSpace(RuntimeException()))
     }
-
-    @Test
-    fun enoughWhenNoMinimumOrAtLeastTheMinimumIsFree() {
-        assertTrue(FreeSpace.enough(available = 10, minFreeBytes = null))
-        assertTrue(FreeSpace.enough(available = 10, minFreeBytes = 10))
-        assertFalse(FreeSpace.enough(available = 9, minFreeBytes = 10))
-    }
 }

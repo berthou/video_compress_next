@@ -165,7 +165,6 @@ class NativeCompressRequest {
     required this.codec,
     this.sourceDurationMs,
     this.sourceFrameRate,
-    this.minFreeBytes,
     required this.keepRunningOnExpiry,
   });
 
@@ -207,11 +206,6 @@ class NativeCompressRequest {
   /// count when [maxFrameRate] is null (Android). Null counts as 60.
   double? sourceFrameRate;
 
-  /// Fails with code `no_space` before starting when the output's folder has
-  /// less than this many bytes free; null checks nothing. A write that runs
-  /// out of space part-way fails with `no_space` too.
-  int? minFreeBytes;
-
   /// iOS: when the app's background time runs out, the compression goes on
   /// instead of failing. Only for an app that something else keeps running in
   /// the background, such as a `BGContinuedProcessingTask`; Android ignores it.
@@ -233,7 +227,6 @@ class NativeCompressRequest {
       codec,
       sourceDurationMs,
       sourceFrameRate,
-      minFreeBytes,
       keepRunningOnExpiry,
     ];
   }
@@ -258,8 +251,7 @@ class NativeCompressRequest {
       codec: result[11]! as NativeVideoCodec,
       sourceDurationMs: result[12] as int?,
       sourceFrameRate: result[13] as double?,
-      minFreeBytes: result[14] as int?,
-      keepRunningOnExpiry: result[15]! as bool,
+      keepRunningOnExpiry: result[14]! as bool,
     );
   }
 

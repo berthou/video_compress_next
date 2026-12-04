@@ -131,14 +131,6 @@ void main() {
     expect(source.existsSync(), isFalse);
   });
 
-  test('minFreeBytes reaches the platform', () async {
-    final task = VideoCompressor.compress('/in.mp4',
-        options: const CompressOptions(minFreeBytes: 1200000000));
-    expect((await started()).minFreeBytes, 1200000000);
-    api.complete(task.id);
-    await task.result;
-  });
-
   test('the source duration reaches the platform, for sizing the output index', () async {
     final task = VideoCompressor.compress('/in.mp4');
     final request = await started();
@@ -174,16 +166,8 @@ void main() {
     await task.result;
   });
 
-  test('no minFreeBytes by default', () async {
-    final task = VideoCompressor.compress('/in.mp4');
-    expect((await started()).minFreeBytes, isNull);
-    api.complete(task.id);
-    await task.result;
-  });
-
   test('a platform out of space fails with noSpace', () async {
-    final task = VideoCompressor.compress('/in.mp4',
-        options: const CompressOptions(minFreeBytes: 1));
+    final task = VideoCompressor.compress('/in.mp4');
     await started();
     api.fail(task.id, 'no_space');
     await expectLater(

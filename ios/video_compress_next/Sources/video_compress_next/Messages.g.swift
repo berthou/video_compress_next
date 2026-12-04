@@ -243,10 +243,6 @@ struct NativeCompressRequest: Hashable {
   /// The source's frame rate, with [sourceDurationMs] the output's sample
   /// count when [maxFrameRate] is null (Android). Null counts as 60.
   var sourceFrameRate: Double? = nil
-  /// Fails with code `no_space` before starting when the output's folder has
-  /// less than this many bytes free; null checks nothing. A write that runs
-  /// out of space part-way fails with `no_space` too.
-  var minFreeBytes: Int64? = nil
   /// iOS: when the app's background time runs out, the compression goes on
   /// instead of failing. Only for an app that something else keeps running in
   /// the background, such as a `BGContinuedProcessingTask`; Android ignores it.
@@ -269,8 +265,7 @@ struct NativeCompressRequest: Hashable {
     let codec = pigeonVar_list[11] as! NativeVideoCodec
     let sourceDurationMs: Int64? = nilOrValue(pigeonVar_list[12])
     let sourceFrameRate: Double? = nilOrValue(pigeonVar_list[13])
-    let minFreeBytes: Int64? = nilOrValue(pigeonVar_list[14])
-    let keepRunningOnExpiry = pigeonVar_list[15] as! Bool
+    let keepRunningOnExpiry = pigeonVar_list[14] as! Bool
 
     return NativeCompressRequest(
       taskId: taskId,
@@ -287,7 +282,6 @@ struct NativeCompressRequest: Hashable {
       codec: codec,
       sourceDurationMs: sourceDurationMs,
       sourceFrameRate: sourceFrameRate,
-      minFreeBytes: minFreeBytes,
       keepRunningOnExpiry: keepRunningOnExpiry
     )
   }
@@ -307,7 +301,6 @@ struct NativeCompressRequest: Hashable {
       codec,
       sourceDurationMs,
       sourceFrameRate,
-      minFreeBytes,
       keepRunningOnExpiry,
     ]
   }

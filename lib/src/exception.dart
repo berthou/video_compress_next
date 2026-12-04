@@ -13,8 +13,7 @@ enum VideoCompressError {
   /// [CompressTask.cancel] was called.
   cancelled,
 
-  /// Less than [CompressOptions.minFreeBytes] was free, or the device ran out
-  /// of space while writing.
+  /// The device ran out of space while writing.
   noSpace,
 
   /// Anything else; see [VideoCompressException.message].
